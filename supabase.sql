@@ -117,42 +117,4 @@ create policy "takmir tambah material" on material for insert to authenticated
   with check (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'));
 
 drop policy if exists "takmir ubah material" on material;
-create policy "takmir ubah material" on material for update to authenticated
-  using      (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'))
-  with check (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'));
-
-drop policy if exists "takmir hapus material" on material;
-create policy "takmir hapus material" on material for delete to authenticated
-  using (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'));
-
--- =========================================================
--- 6. PENGATURAN LAPORAN (alamat, kota, nama ketua & bendahara)
--- =========================================================
-create table if not exists pengaturan (
-  kunci text primary key,
-  nilai text
-);
-alter table pengaturan enable row level security;
-
-drop policy if exists "publik lihat pengaturan" on pengaturan;
-create policy "publik lihat pengaturan" on pengaturan for select using (true);
-
-drop policy if exists "takmir tambah pengaturan" on pengaturan;
-create policy "takmir tambah pengaturan" on pengaturan for insert to authenticated
-  with check (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'));
-
-drop policy if exists "takmir ubah pengaturan" on pengaturan;
-create policy "takmir ubah pengaturan" on pengaturan for update to authenticated
-  using      (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'))
-  with check (exists (select 1 from takmir t where t.email = auth.jwt() ->> 'email'));
-
--- =========================================================
--- 7. IZIN AKSES UNTUK APLIKASI
---    (yang boleh mengubah tetap dibatasi oleh aturan di atas)
--- =========================================================
-grant usage on schema public to anon, authenticated;
-grant select on transaksi, material, pengaturan to anon, authenticated;
-grant select, insert, delete on takmir to authenticated;
-grant insert, update, delete on transaksi, material to authenticated;
-grant insert, update on pengaturan to authenticated;
-grant usage, select on all sequences in schema public to anon, authenticated;
+create policy "takmir ub
