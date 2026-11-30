@@ -159,6 +159,29 @@
   label.cek{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--teks);margin:16px 0 4px;font-weight:500;cursor:pointer}
   .btn-teks{background:none;border:0;color:var(--aksen);font-weight:600;font-size:13.5px;padding:10px 0 0;cursor:pointer;font-family:inherit}
 
+  /* ---------- login PIN ---------- */
+  .daftar-nama{display:grid;gap:8px;margin-top:6px}
+  .daftar-nama button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--garis);border-radius:14px;padding:14px 16px;font-size:17px;font-weight:600;color:var(--teks);cursor:pointer;font-family:inherit}
+  .daftar-nama button:active{background:var(--aksen-muda);border-color:var(--aksen)}
+  .daftar-nama .inisial{width:40px;height:40px;border-radius:50%;background:var(--aksen-muda);color:var(--aksen-tua);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+  .titik-pin{display:flex;justify-content:center;gap:14px;margin:18px 0 8px}
+  .titik-pin i{width:16px;height:16px;border-radius:50%;border:2px solid var(--aksen);display:block}
+  .titik-pin i.isi{background:var(--aksen)}
+  .titik-pin.goyang{animation:goyang .35s}
+  @keyframes goyang{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .papan-angka{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .papan-angka button{height:62px;border-radius:16px;border:1px solid var(--garis);background:#fcfbf8;font-size:26px;font-weight:600;color:var(--teks);cursor:pointer;font-family:inherit}
+  .papan-angka button:active{background:var(--aksen-muda)}
+  .papan-angka button.kecil{font-size:14px;color:var(--abu)}
+  .pesan.tengah{text-align:center;min-height:18px}
+  .judul-kecil{font-family:var(--serif);font-size:16px;margin:20px 0 0;color:var(--aksen-tua)}
+  .baris-takmir{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--garis)}
+  .baris-takmir b{font-size:15px}
+  .lencana{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--emas-muda);color:#7a5c2a;margin-left:6px}
+  .btn-kecil{border:1px solid #efd3cd;background:#fff;color:var(--keluar);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .kotak-pin{background:var(--aksen-muda);border-radius:14px;padding:14px;margin-top:14px;text-align:center}
+  .kotak-pin .pin-besar{font-size:30px;font-weight:800;letter-spacing:6px;color:var(--aksen-tua);margin:4px 0}
+
   /* ---------- dokumen cetak ---------- */
   #area-cetak{display:none}
   #area-cetak{padding:0 1px}
@@ -393,7 +416,8 @@
 <!-- ========== Modal: pengaturan ========== -->
 <div class="latar-modal" id="modal-setel">
   <div class="modal">
-    <h2>Pengaturan Laporan</h2>
+    <h2>Pengaturan</h2>
+    <button class="btn btn-garis" id="btn-kelola" style="width:100%;margin-bottom:6px;display:none">👥 Kelola Takmir (login PIN)</button>
     <p class="sub-modal">Dipakai di kop laporan, tanda terima, dan kolom tanda tangan.</p>
     <label for="s-alamat">Alamat masjid</label>
     <input type="text" id="s-alamat" placeholder="mis. Jl. Raya No. 1, Desa ..., Kec. ...">
@@ -411,19 +435,65 @@
   </div>
 </div>
 
-<!-- ========== Modal: login ========== -->
+<!-- ========== Modal: login (pilih nama + PIN) ========== -->
 <div class="latar-modal" id="modal-login">
   <div class="modal">
-    <h2>Login Takmir</h2>
-    <p class="sub-modal">Khusus takmir yang sudah terdaftar. Jamaah tidak perlu login untuk melihat laporan.</p>
-    <label for="l-email">Email</label>
-    <input type="email" id="l-email" autocomplete="username">
-    <label for="l-pass">Password</label>
-    <input type="password" id="l-pass" autocomplete="current-password">
-    <div class="pesan" id="pesan-login"></div>
+    <!-- langkah 1: pilih nama -->
+    <div id="login-nama">
+      <h2>Siapa yang mau mencatat?</h2>
+      <p class="sub-modal">Pilih nama Bapak/Ibu.</p>
+      <div id="daftar-nama" class="daftar-nama"></div>
+      <div class="aksi"><button class="btn btn-garis" data-tutup="modal-login">Batal</button></div>
+      <button class="btn-teks" id="ke-login-admin">Login admin (email)</button>
+    </div>
+    <!-- langkah 2: PIN -->
+    <div id="login-pin" style="display:none">
+      <h2 id="sapaan">Assalamu'alaikum</h2>
+      <p class="sub-modal">Masukkan PIN 6 angka</p>
+      <div class="titik-pin" id="titik-pin"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pesan tengah" id="pesan-pin"></div>
+      <div class="papan-angka">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="kembali" class="kecil">Kembali</button><button data-k="0">0</button><button data-k="hapus" class="kecil">⌫ Hapus</button>
+      </div>
+    </div>
+    <!-- admin: email -->
+    <div id="login-admin" style="display:none">
+      <h2>Login Admin</h2>
+      <label for="l-email">Email</label>
+      <input type="email" id="l-email" autocomplete="username">
+      <label for="l-pass">Password</label>
+      <input type="password" id="l-pass" autocomplete="current-password">
+      <div class="pesan" id="pesan-login"></div>
+      <div class="aksi">
+        <button class="btn btn-garis" id="btn-login-batal">Kembali</button>
+        <button class="btn btn-hijau" id="btn-login">Masuk</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== Modal: kelola takmir (admin) ========== -->
+<div class="latar-modal" id="modal-takmir">
+  <div class="modal">
+    <h2>Kelola Takmir</h2>
+    <p class="sub-modal">Takmir yang terdaftar di sini bisa mencatat dengan memilih nama + PIN.</p>
+    <div id="daftar-takmir"></div>
+    <div id="hasil-takmir"></div>
+    <h3 class="judul-kecil">Tambah takmir</h3>
+    <label for="t-nama">Nama (yang tampil saat login)</label>
+    <input type="text" id="t-nama" placeholder="mis. Pak Ahmad">
+    <label for="t-pin">PIN 6 angka</label>
+    <div class="dua-kolom">
+      <input type="text" id="t-pin" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off">
+      <button class="btn btn-garis" id="t-acak" type="button">PIN acak</button>
+    </div>
+    <div class="pesan" id="pesan-takmir"></div>
     <div class="aksi">
-      <button class="btn btn-garis" id="btn-login-batal">Batal</button>
-      <button class="btn btn-hijau" id="btn-login">Masuk</button>
+      <button class="btn btn-garis" data-tutup="modal-takmir">Tutup</button>
+      <button class="btn btn-hijau" id="t-simpan">Tambah</button>
     </div>
   </div>
 </div>
@@ -440,6 +510,7 @@ const SUPABASE_URL = "https://iglmfbkdpwsynvbffmul.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MhLIZ1J6XgBeZEwAG7FXOg_DrO0sw3g";
 
 const NAMA_MASJID = "Masjid Al-Huda";
+const EMAIL_ADMIN = "farhancangkring09@gmail.com"; // dipakai sebagai dasar akun takmir (tidak ada email yang dikirim)
 const NAMA_DANA = { infaq: "Kas Infaq", jariyah: "Kas Jariyah" };
 const KATEGORI = {
   infaq: {
@@ -514,20 +585,55 @@ const setelApi = {
 };
 const akun = {
   async user(){
-    if (DEMO) return { email: "demo", nama: "Takmir (demo)", terdaftar: true };
+    if (DEMO) return { email: "demo", nama: "Takmir (demo)", terdaftar: true, admin: true };
     if (!sb) return null;
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return null;
     const email = session.user.email;
-    const { data } = await sb.from("takmir").select("nama").eq("email", email).maybeSingle();
-    return { email, nama: data ? data.nama : email, terdaftar: !!data };
+    const { data } = await sb.from("takmir").select("nama, admin").eq("email", email).maybeSingle();
+    return { email, nama: data ? data.nama : email, terdaftar: !!data, admin: !!(data && data.admin) };
+  },
+  async daftarNama(){
+    if (DEMO) return (lokal.get("demo_takmir_alhuda") || [{ nama: "Pak Ahmad (contoh)", email: "a", pin: "123456" }]);
+    if (!sb) throw new Error("offline");
+    const { data, error } = await sb.rpc("daftar_takmir");
+    if (error) throw error;
+    return data;
   },
   async login(email, pass){
+    if (DEMO){
+      const t = (await akun.daftarNama()).find(x => x.email === email);
+      if (t && t.pin && t.pin !== pass) throw new Error("salah");
+      return;
+    }
     if (!sb) throw new Error("offline");
     const { error } = await sb.auth.signInWithPassword({ email, password: pass });
     if (error) throw error;
   },
-  async logout(){ if (sb) await sb.auth.signOut(); }
+  async logout(){ if (sb) await sb.auth.signOut(); },
+  // ----- khusus admin -----
+  async semuaTakmir(){
+    if (DEMO) return (await akun.daftarNama()).map(t => ({ ...t, pakai_pin: true }));
+    const { data, error } = await sb.from("takmir").select("email, nama, admin, pakai_pin").order("nama");
+    if (error) throw error;
+    return data;
+  },
+  async tambahTakmir(nama, pin){
+    const email = EMAIL_ADMIN.replace("@", "+t" + Date.now().toString(36) + "@");
+    if (DEMO){ const a = await akun.daftarNama(); a.push({ nama, email, pin }); lokal.set("demo_takmir_alhuda", a); return; }
+    // akun dibuat lewat klien terpisah supaya admin tidak ikut ter-logout
+    const sb2 = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "sb-tambah-takmir" } });
+    const { data, error } = await sb2.auth.signUp({ email, password: pin });
+    if (error) throw error;
+    if (!data.session) throw new Error("PERLU_MATIKAN_KONFIRMASI");
+    const ins = await sb.from("takmir").insert({ email, nama, pakai_pin: true });
+    if (ins.error) throw ins.error;
+  },
+  async hapusTakmir(email){
+    if (DEMO){ lokal.set("demo_takmir_alhuda", (await akun.daftarNama()).filter(t => t.email !== email)); return; }
+    const { error } = await sb.from("takmir").delete().eq("email", email);
+    if (error) throw error;
+  }
 };
 
 /* ---------- alat bantu ---------- */
@@ -1020,6 +1126,7 @@ $("rekap").addEventListener("click", e => {
 function bukaSetel(){
   ["alamat", "kota", "ketua", "bendahara"].forEach(k => $("s-" + k).value = setel[k] || "");
   $("pesan-setel").textContent = "";
+  $("btn-kelola").style.display = user && user.admin ? "" : "none";
   buka("modal-setel");
 }
 $("s-simpan").onclick = async () => {
@@ -1032,16 +1139,67 @@ $("s-simpan").onclick = async () => {
 };
 $("s-batal").onclick = () => tutup("modal-setel");
 $("btn-setel").onclick = bukaSetel;
+$("btn-kelola").onclick = () => { tutup("modal-setel"); bukaKelola(); };
 
-/* ---------- login ---------- */
+/* ---------- login: pilih nama + PIN ---------- */
+let loginTerpilih = null, pinKetik = "";
+function langkahLogin(id){ ["login-nama", "login-pin", "login-admin"].forEach(x => $(x).style.display = x === id ? "" : "none"); }
+async function bukaLogin(){
+  langkahLogin("login-nama");
+  $("daftar-nama").innerHTML = '<div class="kosong">Memuat nama takmir…</div>';
+  buka("modal-login");
+  try {
+    const daftar = await akun.daftarNama();
+    $("daftar-nama").innerHTML = daftar.length
+      ? daftar.map((t, i) => `<button data-i="${i}"><span class="inisial">${esc(t.nama.replace(/^(pak|bu|bpk\.?|ibu|h\.|hj\.)\s+/i, "").charAt(0).toUpperCase())}</span>${esc(t.nama)}</button>`).join("")
+      : '<div class="kosong">Belum ada takmir yang didaftarkan.<br>Admin bisa menambah lewat menu ⚙ › Kelola Takmir.</div>';
+    $("daftar-nama").onclick = e => {
+      const b = e.target.closest("button[data-i]"); if (!b) return;
+      loginTerpilih = daftar[+b.dataset.i];
+      $("sapaan").textContent = "Assalamu'alaikum, " + loginTerpilih.nama;
+      pinKetik = ""; gambarPin(); $("pesan-pin").textContent = "";
+      langkahLogin("login-pin");
+    };
+  } catch (e){
+    $("daftar-nama").innerHTML = '<div class="kosong">Gagal memuat daftar nama. Periksa internet lalu coba lagi.</div>';
+  }
+}
+function gambarPin(){ document.querySelectorAll("#titik-pin i").forEach((t, i) => t.classList.toggle("isi", i < pinKetik.length)); }
+async function cobaPin(){
+  $("pesan-pin").textContent = "Memeriksa…";
+  try {
+    await akun.login(loginTerpilih.email, pinKetik);
+    tutup("modal-login"); pinKetik = "";
+    await cekUser();
+    toast("Assalamu'alaikum, " + (user ? user.nama : loginTerpilih.nama));
+  } catch (e){
+    $("pesan-pin").textContent = e.message === "offline" ? "Tidak tersambung ke internet." : "PIN salah, coba lagi.";
+    $("titik-pin").classList.add("goyang"); setTimeout(() => $("titik-pin").classList.remove("goyang"), 400);
+    pinKetik = ""; gambarPin();
+  }
+}
+document.querySelector(".papan-angka").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const k = b.dataset.k;
+  if (k === "kembali") return langkahLogin("login-nama");
+  if (k === "hapus") pinKetik = pinKetik.slice(0, -1);
+  else if (pinKetik.length < 6) pinKetik += k;
+  gambarPin();
+  if (pinKetik.length === 6) cobaPin();
+});
+document.addEventListener("keydown", e => {
+  if (!$("modal-login").classList.contains("buka") || $("login-pin").style.display === "none") return;
+  if (/^[0-9]$/.test(e.key) && pinKetik.length < 6){ pinKetik += e.key; gambarPin(); if (pinKetik.length === 6) cobaPin(); }
+  if (e.key === "Backspace"){ pinKetik = pinKetik.slice(0, -1); gambarPin(); }
+});
+$("ke-login-admin").onclick = () => { $("pesan-login").textContent = ""; langkahLogin("login-admin"); setTimeout(() => $("l-email").focus(), 100); };
 $("btn-akun").onclick = async () => {
   if (user){
     if (DEMO) return toast("Mode coba: tidak perlu login");
     if (!confirm("Keluar dari akun takmir?")) return;
     await akun.logout(); user = null; render(); toast("Sudah keluar"); return;
   }
-  $("pesan-login").textContent = ""; buka("modal-login");
-  setTimeout(() => $("l-email").focus(), 250);
+  bukaLogin();
 };
 $("btn-login").onclick = async () => {
   const btn = $("btn-login"); btn.disabled = true; btn.textContent = "Memeriksa…";
@@ -1054,7 +1212,54 @@ $("btn-login").onclick = async () => {
   btn.disabled = false; btn.textContent = "Masuk";
 };
 $("l-pass").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-login").click(); });
-$("btn-login-batal").onclick = () => tutup("modal-login");
+$("btn-login-batal").onclick = () => langkahLogin("login-nama");
+document.querySelectorAll("[data-tutup]").forEach(b => b.onclick = () => tutup(b.dataset.tutup));
+
+/* ---------- kelola takmir (admin) ---------- */
+async function bukaKelola(){
+  $("hasil-takmir").innerHTML = ""; $("pesan-takmir").textContent = "";
+  $("t-nama").value = ""; $("t-pin").value = "";
+  buka("modal-takmir");
+  await isiDaftarTakmir();
+}
+async function isiDaftarTakmir(){
+  $("daftar-takmir").innerHTML = '<div class="redup">Memuat…</div>';
+  try {
+    const a = await akun.semuaTakmir();
+    $("daftar-takmir").innerHTML = a.map(t => `<div class="baris-takmir"><div><b>${esc(t.nama)}</b>${t.admin ? '<span class="lencana">Admin</span>' : ""}</div>
+      ${t.admin ? "" : `<button class="btn-kecil" data-hapus="${esc(t.email)}" data-nama="${esc(t.nama)}">Hapus</button>`}</div>`).join("")
+      || '<div class="redup">Belum ada.</div>';
+  } catch (e){ $("daftar-takmir").innerHTML = `<div class="pesan">Gagal memuat: ${esc(e.message)}</div>`; }
+}
+$("daftar-takmir").addEventListener("click", async e => {
+  const b = e.target.closest("[data-hapus]"); if (!b) return;
+  if (!confirm("Hapus " + b.dataset.nama + " dari daftar takmir? Dia tidak bisa mencatat lagi.")) return;
+  try { await akun.hapusTakmir(b.dataset.hapus); toast("Dihapus"); isiDaftarTakmir(); }
+  catch (er){ $("pesan-takmir").textContent = "Gagal menghapus: " + er.message; }
+});
+$("t-acak").onclick = () => { $("t-pin").value = String(Math.floor(100000 + Math.random() * 900000)); };
+$("t-pin").addEventListener("input", e => e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6));
+$("t-simpan").onclick = async () => {
+  const nama = $("t-nama").value.trim(), pin = $("t-pin").value, pesan = $("pesan-takmir");
+  if (!nama) return pesan.textContent = "Nama belum diisi.";
+  if (!/^\d{6}$/.test(pin)) return pesan.textContent = "PIN harus 6 angka.";
+  const btn = $("t-simpan"); btn.disabled = true; btn.textContent = "Menambah…"; pesan.textContent = "";
+  try {
+    await akun.tambahTakmir(nama, pin);
+    const link = location.protocol.startsWith("http") ? location.href.split("#")[0] : "";
+    const teks = `Assalamu'alaikum ${nama}.\n\nUntuk mencatat kas ${NAMA_MASJID}:\n1. Buka ${link || "aplikasi kas masjid"}\n2. Tekan *Login*, pilih nama *${nama}*\n3. Masukkan PIN: *${pin}*\n\nCukup sekali login di HP ini. Jazakallahu khairan.`;
+    $("hasil-takmir").innerHTML = `<div class="kotak-pin">PIN untuk <b>${esc(nama)}</b><div class="pin-besar">${pin}</div>
+      <button class="btn btn-hijau" id="kirim-pin-wa" style="width:100%;margin-top:6px">Kirim ke WA</button></div>`;
+    $("kirim-pin-wa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(teks), "_blank");
+    $("t-nama").value = ""; $("t-pin").value = "";
+    isiDaftarTakmir();
+  } catch (e){
+    pesan.textContent = e.message === "PERLU_MATIKAN_KONFIRMASI"
+      ? "Di Supabase, matikan dulu 'Confirm email' (Authentication › Sign In / Providers › Email), lalu tambah lagi."
+      : /registered|exists/i.test(e.message) ? "Gagal: akun sudah ada, coba lagi." : "Gagal menambah: " + e.message;
+  }
+  btn.disabled = false; btn.textContent = "Tambah";
+};
 
 /* ---------- lain-lain ---------- */
 document.querySelectorAll(".pilih-dana button").forEach(b => b.onclick = () => {
