@@ -83,6 +83,7 @@
   .item .jml{font-weight:700;white-space:nowrap;font-size:14.5px;padding:4px 10px;border-radius:999px}
   .item .jml.masuk{background:var(--masuk-muda)}
   .item .jml.keluar{background:var(--keluar-muda)}
+  .item .jml.saldoawal{background:var(--emas-muda);color:#7a5c2a}
   .item .jml.material{background:var(--emas-muda);color:#7a5c2a}
   .item .nilai{font-size:11.5px;color:var(--abu-muda);text-align:right;margin-top:3px}
   .catatan-kecil{font-size:12px;color:var(--abu);font-style:italic;margin-top:4px}
@@ -648,7 +649,14 @@ const namaTgl = t => keTgl(t).toLocaleDateString("id-ID", { weekday: "long", day
 const tglPanjang = t => keTgl(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 const tglPendek = t => keTgl(t).toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" });
 const fmtBanyak = n => Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+function bacaDesimal(s){
+  s = String(s).trim().replace(/\s/g, "");
+  if (s.includes(",")) return Number(s.replace(/\./g, "").replace(",", "."));
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ""));
+  return Number(s);
+}
 const hanyaAngka = s => Number(String(s).replace(/\D/g, "")) || 0;
+const isSaldoAwal = r => r.jenis === "masuk" && r.kategori === "Saldo Awal";
 const urut = (a, b) => b.tanggal.localeCompare(a.tanggal) || (b.id - a.id);
 const kapital = s => s.charAt(0).toUpperCase() + s.slice(1);
 function terbilang(n){
@@ -683,12 +691,14 @@ function hitung(){
   const semua = transaksi.filter(r => (r.dana || "infaq") === dana).sort(urut);
   const data = bulan ? semua.filter(r => r.tanggal.startsWith(bulan)) : semua;
   const saldoDari = arr => arr.reduce((s, r) => s + (r.jenis === "masuk" ? r.jumlah : -r.jumlah), 0);
-  const jumlahJenis = j => data.filter(r => r.jenis === j).reduce((s, r) => s + r.jumlah, 0);
-  const saldoAwal = bulan ? saldoDari(semua.filter(r => r.tanggal < bulan + "-01")) : 0;
+  const trx = data.filter(r => !isSaldoAwal(r));
+  const jumlahJenis = j => trx.filter(r => r.jenis === j).reduce((s, r) => s + r.jumlah, 0);
+  const saldoAwal = (bulan ? saldoDari(semua.filter(r => r.tanggal < bulan + "-01")) : 0)
+    + data.filter(isSaldoAwal).reduce((s, r) => s + r.jumlah, 0);
   const masuk = jumlahJenis("masuk"), keluar = jumlahJenis("keluar");
   const perKat = j => {
     const m = {};
-    data.filter(r => r.jenis === j).forEach(r => m[r.kategori] = (m[r.kategori] || 0) + r.jumlah);
+    trx.filter(r => r.jenis === j).forEach(r => m[r.kategori] = (m[r.kategori] || 0) + r.jumlah);
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   };
   const mats = dana === "jariyah" ? (bulan ? material.filter(r => r.tanggal.startsWith(bulan)) : material).slice().sort(urut) : [];
@@ -699,7 +709,7 @@ function hitung(){
     g[k].banyak += Number(r.banyak); g[k].nilai += Number(r.perkiraan_nilai) || 0;
   });
   return {
-    semua, data, saldoAwal, masuk, keluar, perKat, mats,
+    semua, data, trx, saldoAwal, masuk, keluar, perKat, mats,
     saldoTotal: saldoDari(semua), saldoAkhir: saldoAwal + masuk - keluar,
     matGrup: Object.values(g).sort((a, b) => a.barang.localeCompare(b.barang)),
     matNilai: mats.reduce((s, r) => s + (Number(r.perkiraan_nilai) || 0), 0),
@@ -740,6 +750,7 @@ function render(){
   const daftar = new Set(h.semua.map(r => r.tanggal.slice(0, 7)));
   if (dana === "jariyah") material.forEach(r => daftar.add(r.tanggal.slice(0, 7)));
   daftar.add(bulanIni());
+  if (bulan) daftar.add(bulan);
   $("pilih-bulan").innerHTML = [...daftar].sort().reverse().map(m => `<option value="${m}">${namaBulan(m)}</option>`).join("") + `<option value="">Semua waktu</option>`;
   $("pilih-bulan").value = bulan;
 
@@ -769,7 +780,7 @@ function renderRiwayat(h, takmir){
       <div class="item-kiri"><div class="kat">${esc(r.kategori)}</div>
         ${sub ? `<div class="ket">${sub}</div>` : ""}
         ${takmir && r.dicatat_oleh ? `<div class="oleh">dicatat: ${esc(r.dicatat_oleh)}</div>` : ""}</div>
-      <div class="jml ${r.jenis}">${r.jenis === "masuk" ? "+" : "−"} ${rp(r.jumlah)}</div></div>`;
+      <div class="jml ${isSaldoAwal(r) ? "saldoawal" : r.jenis}">${isSaldoAwal(r) ? "Saldo" : r.jenis === "masuk" ? "+" : "−"} ${rp(r.jumlah)}</div></div>`;
   }
   $("riwayat").innerHTML = html;
 }
@@ -804,7 +815,7 @@ function renderRekap(h){
   }
   $("rekap").innerHTML = `<div class="rekap">
       <div class="rekap-judul"><span>${NAMA_DANA[dana]}</span><b>${h.judul}</b></div>
-      ${bulan ? `<div class="baris"><span>Saldo awal</span><b>${rp(h.saldoAwal)}</b></div>` : ""}
+      ${bulan || h.saldoAwal ? `<div class="baris"><span>Saldo awal</span><b>${rp(h.saldoAwal)}</b></div>` : ""}
       <h3 class="masuk">Pemasukan</h3>${barisKat(h.perKat("masuk"))}
       <div class="baris total"><span>Total pemasukan</span><span class="masuk">${rp(h.masuk)}</span></div>
       <h3 class="keluar">Pengeluaran</h3>${barisKat(h.perKat("keluar"))}
@@ -856,7 +867,7 @@ function bukaForm(r){
   $("f-ket").value = r ? (r.keterangan || "") : "";
   $("pesan-form").textContent = "";
   $("wrap-edit").style.display = r ? "flex" : "none";
-  $("btn-kwitansi").style.display = r && r.jenis === "masuk" ? "" : "none";
+  $("btn-kwitansi").style.display = r && r.jenis === "masuk" && !isSaldoAwal(r) ? "" : "none";
   buka("modal-input");
 }
 $("f-jumlah").addEventListener("input", e => {
@@ -916,7 +927,7 @@ $("m-nilai").addEventListener("input", e => {
   e.target.value = n ? n.toLocaleString("id-ID") : "";
 });
 $("m-simpan").onclick = async () => {
-  const banyak = Number($("m-banyak").value.replace(/\./g, "").replace(",", ".")), pesan = $("pesan-material");
+  const banyak = bacaDesimal($("m-banyak").value), pesan = $("pesan-material");
   if (!$("m-tanggal").value) return pesan.textContent = "Tanggal belum diisi.";
   if (!$("m-barang").value.trim()) return pesan.textContent = "Nama barang belum diisi.";
   if (!banyak || banyak <= 0) return pesan.textContent = "Banyaknya belum diisi dengan benar.";
@@ -976,7 +987,7 @@ function htmlLaporan(lengkap, ttd){
     <div class="judul-dok"><h2>Laporan Keuangan ${NAMA_DANA[dana]}</h2><p>Periode: ${h.judul}</p></div>
     <h3>A. Ringkasan</h3>
     <table class="ringkasan"><tbody>
-      ${bulan ? `<tr><td>Saldo awal periode</td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
+      ${bulan || h.saldoAwal ? `<tr><td>Saldo awal periode</td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
       <tr><td>Total pemasukan</td><td class="n">${rp(h.masuk)}</td></tr>
       <tr><td>Total pengeluaran</td><td class="n">(${rp(h.keluar)})</td></tr>
       <tr class="tot besar"><td>Saldo akhir periode</td><td class="n">${rp(h.saldoAkhir)}</td></tr>
@@ -986,7 +997,7 @@ function htmlLaporan(lengkap, ttd){
   let huruf = "D";
   if (lengkap){
     let saldo = h.saldoAwal;
-    const baris = [...h.data].reverse().map((r, i) => {
+    const baris = [...h.trx].reverse().map((r, i) => {
       saldo += r.jenis === "masuk" ? r.jumlah : -r.jumlah;
       const ur = `<b>${esc(r.kategori)}</b>${r.penyumbang ? " — dari " + esc(r.penyumbang) : ""}${r.keterangan ? `<div class="kecil">${esc(r.keterangan)}</div>` : ""}`;
       return `<tr><td class="no">${i + 1}</td><td class="tgl">${tglPendek(r.tanggal)}</td><td>${ur}</td>
@@ -994,7 +1005,7 @@ function htmlLaporan(lengkap, ttd){
     }).join("");
     html += `<h3>${huruf}. Daftar Transaksi</h3>
       <table class="tabel-trx"><thead><tr><th class="no">No</th><th>Tanggal</th><th>Uraian</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Saldo</th></tr></thead><tbody>
-      ${bulan ? `<tr class="redup-bg"><td></td><td></td><td><i>Saldo awal</i></td><td></td><td></td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
+      ${bulan || h.saldoAwal ? `<tr class="redup-bg"><td></td><td></td><td><i>Saldo awal</i></td><td></td><td></td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
       ${baris || `<tr><td colspan="6" class="redup tengah">Tidak ada transaksi</td></tr>`}
       <tr class="tot"><td colspan="3">Jumlah</td><td class="n">${rp(h.masuk)}</td><td class="n">${rp(h.keluar)}</td><td class="n">${rp(h.saldoAkhir)}</td></tr>
       </tbody></table>`;
@@ -1082,7 +1093,7 @@ function bagikanWA(){
   const h = hitung();
   const daftar = arr => arr.length ? arr.map(([k, v]) => `• ${k}: ${rp(v)}`).join("\n") : "• (tidak ada)";
   let t = `*Laporan ${NAMA_DANA[dana]} ${NAMA_MASJID}*\nPeriode: ${h.judul}\n`;
-  if (bulan) t += `\nSaldo awal: ${rp(h.saldoAwal)}\n`;
+  if (bulan || h.saldoAwal) t += `\nSaldo awal: ${rp(h.saldoAwal)}\n`;
   t += `\n*Pemasukan: ${rp(h.masuk)}*\n${daftar(h.perKat("masuk"))}\n`;
   t += `\n*Pengeluaran: ${rp(h.keluar)}*\n${daftar(h.perKat("keluar"))}\n`;
   t += `\n*Saldo akhir: ${rp(h.saldoAkhir)}*\n`;
@@ -1102,8 +1113,8 @@ const q = s => '"' + String(s ?? "").replace(/"/g, '""') + '"';
 function unduhCSV(){
   const h = hitung(); let saldo = h.saldoAwal;
   const baris = [["Tanggal","Kategori","Dari","Keterangan","Pemasukan","Pengeluaran","Saldo","Dicatat oleh"].join(";")];
-  if (bulan) baris.push(["", q("Saldo awal"), "", "", "", "", h.saldoAwal, ""].join(";"));
-  [...h.data].reverse().forEach(r => {
+  if (bulan || h.saldoAwal) baris.push(["", q("Saldo awal"), "", "", "", "", h.saldoAwal, ""].join(";"));
+  [...h.trx].reverse().forEach(r => {
     saldo += r.jenis === "masuk" ? r.jumlah : -r.jumlah;
     baris.push([tglPendek(r.tanggal), q(r.kategori), q(r.penyumbang), q(r.keterangan),
       r.jenis === "masuk" ? r.jumlah : "", r.jenis === "keluar" ? r.jumlah : "", saldo, q(r.dicatat_oleh)].join(";"));
@@ -1150,7 +1161,7 @@ function alasanGagal(e){
   if (/fetch|network/i.test(m)) return "Tidak tersambung ke server. Periksa internet.";
   return "Gagal login: " + m;
 }
-let loginTerpilih = null, pinKetik = "";
+let loginTerpilih = null, pinKetik = "", sedangCek = false;
 function langkahLogin(id){ ["login-nama", "login-pin", "login-admin"].forEach(x => $(x).style.display = x === id ? "" : "none"); }
 async function bukaLogin(){
   langkahLogin("login-nama");
@@ -1174,6 +1185,7 @@ async function bukaLogin(){
 }
 function gambarPin(){ document.querySelectorAll("#titik-pin i").forEach((t, i) => t.classList.toggle("isi", i < pinKetik.length)); }
 async function cobaPin(){
+  if (sedangCek) return; sedangCek = true;
   $("pesan-pin").textContent = "Memeriksa…";
   try {
     await akun.login(loginTerpilih.email, pinKetik);
@@ -1185,10 +1197,12 @@ async function cobaPin(){
     $("titik-pin").classList.add("goyang"); setTimeout(() => $("titik-pin").classList.remove("goyang"), 400);
     pinKetik = ""; gambarPin();
   }
+  sedangCek = false;
 }
 document.querySelector(".papan-angka").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
   const k = b.dataset.k;
+  if (sedangCek) return;
   if (k === "kembali") return langkahLogin("login-nama");
   if (k === "hapus") pinKetik = pinKetik.slice(0, -1);
   else if (pinKetik.length < 6) pinKetik += k;
