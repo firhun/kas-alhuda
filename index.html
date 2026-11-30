@@ -1142,6 +1142,14 @@ $("btn-setel").onclick = bukaSetel;
 $("btn-kelola").onclick = () => { tutup("modal-setel"); bukaKelola(); };
 
 /* ---------- login: pilih nama + PIN ---------- */
+function alasanGagal(e){
+  const m = (e && e.message) || "";
+  if (m === "offline") return "Tidak tersambung ke server. Periksa internet lalu muat ulang halaman.";
+  if (/not confirmed/i.test(m)) return "Akun belum dikonfirmasi. Di Supabase: Authentication › Sign In / Providers › Email › matikan 'Confirm email' › Save.";
+  if (/invalid login credentials/i.test(m)) return "Email atau password tidak cocok. Pastikan akunnya sudah dibuat di Supabase (Authentication › Users) dan password-nya benar.";
+  if (/fetch|network/i.test(m)) return "Tidak tersambung ke server. Periksa internet.";
+  return "Gagal login: " + m;
+}
 let loginTerpilih = null, pinKetik = "";
 function langkahLogin(id){ ["login-nama", "login-pin", "login-admin"].forEach(x => $(x).style.display = x === id ? "" : "none"); }
 async function bukaLogin(){
@@ -1208,7 +1216,7 @@ $("btn-login").onclick = async () => {
     tutup("modal-login"); $("l-pass").value = "";
     await cekUser();
     toast(isTakmir() ? "Assalamu'alaikum, " + user.nama : "Akun belum terdaftar sebagai takmir");
-  } catch (e){ $("pesan-login").textContent = e.message === "offline" ? "Tidak tersambung ke server." : "Email atau password salah."; }
+  } catch (e){ $("pesan-login").textContent = alasanGagal(e); }
   btn.disabled = false; btn.textContent = "Masuk";
 };
 $("l-pass").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-login").click(); });
