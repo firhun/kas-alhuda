@@ -400,6 +400,13 @@
   <div class="modal">
     <h2 id="judul-cetak">Cetak Laporan</h2>
     <p class="sub-modal" id="cetak-info"></p>
+    <label for="cetak-periode">Periode laporan</label>
+    <select id="cetak-periode"></select>
+    <div id="wrap-rentang" class="dua-kolom" style="display:none">
+      <div><label for="cetak-dari">Dari tanggal</label><input type="date" id="cetak-dari"></div>
+      <div><label for="cetak-sampai">Sampai tanggal</label><input type="date" id="cetak-sampai"></div>
+    </div>
+    <div class="pesan" id="pesan-cetak"></div>
     <label class="opsi"><input type="radio" name="jenis-cetak" value="ringkas" checked>
       <span><b>Laporan ringkas</b><small>Ringkasan saldo + rincian per kategori. Cocok untuk ditempel di papan pengumuman.</small></span></label>
     <label class="opsi"><input type="radio" name="jenis-cetak" value="lengkap">
@@ -687,13 +694,18 @@ const IKON_KELUAR = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"
 const isTakmir = () => !!(user && user.terdaftar);
 
 /* ---------- perhitungan ---------- */
-function hitung(){
+function periodeBulan(m){
+  return m ? { dari: m + "-01", sampai: m + "-31", judul: namaBulan(m) } : { dari: null, sampai: null, judul: "Semua waktu" };
+}
+function hitung(per){
+  per = per || periodeBulan(bulan);
+  const dalam = r => (!per.dari || r.tanggal >= per.dari) && (!per.sampai || r.tanggal <= per.sampai);
   const semua = transaksi.filter(r => (r.dana || "infaq") === dana).sort(urut);
-  const data = bulan ? semua.filter(r => r.tanggal.startsWith(bulan)) : semua;
+  const data = semua.filter(dalam);
   const saldoDari = arr => arr.reduce((s, r) => s + (r.jenis === "masuk" ? r.jumlah : -r.jumlah), 0);
   const trx = data.filter(r => !isSaldoAwal(r));
   const jumlahJenis = j => trx.filter(r => r.jenis === j).reduce((s, r) => s + r.jumlah, 0);
-  const saldoAwal = (bulan ? saldoDari(semua.filter(r => r.tanggal < bulan + "-01")) : 0)
+  const saldoAwal = (per.dari ? saldoDari(semua.filter(r => r.tanggal < per.dari)) : 0)
     + data.filter(isSaldoAwal).reduce((s, r) => s + r.jumlah, 0);
   const masuk = jumlahJenis("masuk"), keluar = jumlahJenis("keluar");
   const perKat = j => {
@@ -701,7 +713,7 @@ function hitung(){
     trx.filter(r => r.jenis === j).forEach(r => m[r.kategori] = (m[r.kategori] || 0) + r.jumlah);
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   };
-  const mats = dana === "jariyah" ? (bulan ? material.filter(r => r.tanggal.startsWith(bulan)) : material).slice().sort(urut) : [];
+  const mats = dana === "jariyah" ? material.filter(dalam).slice().sort(urut) : [];
   const g = {};
   mats.forEach(r => {
     const k = r.barang.trim().toLowerCase() + "|" + r.satuan.trim().toLowerCase();
@@ -713,7 +725,7 @@ function hitung(){
     saldoTotal: saldoDari(semua), saldoAkhir: saldoAwal + masuk - keluar,
     matGrup: Object.values(g).sort((a, b) => a.barang.localeCompare(b.barang)),
     matNilai: mats.reduce((s, r) => s + (Number(r.perkiraan_nilai) || 0), 0),
-    judul: bulan ? namaBulan(bulan) : "Semua waktu"
+    judul: per.judul, per
   };
 }
 
@@ -974,8 +986,8 @@ function blokTtd(){
 }
 const kakiDok = () => `<div class="kaki-dok">Dicetak ${new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })} · Kas ${NAMA_MASJID}</div>`;
 
-function htmlLaporan(lengkap, ttd){
-  const h = hitung();
+function htmlLaporan(lengkap, ttd, per){
+  const h = hitung(per);
   const tabelKat = (j, total) => {
     const arr = h.perKat(j);
     return `<table><thead><tr><th class="no">No</th><th>Kategori</th><th class="n">Jumlah</th></tr></thead><tbody>
@@ -987,7 +999,7 @@ function htmlLaporan(lengkap, ttd){
     <div class="judul-dok"><h2>Laporan Keuangan ${NAMA_DANA[dana]}</h2><p>Periode: ${h.judul}</p></div>
     <h3>A. Ringkasan</h3>
     <table class="ringkasan"><tbody>
-      ${bulan || h.saldoAwal ? `<tr><td>Saldo awal periode</td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
+      ${h.per.dari || h.saldoAwal ? `<tr><td>Saldo awal periode</td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
       <tr><td>Total pemasukan</td><td class="n">${rp(h.masuk)}</td></tr>
       <tr><td>Total pengeluaran</td><td class="n">(${rp(h.keluar)})</td></tr>
       <tr class="tot besar"><td>Saldo akhir periode</td><td class="n">${rp(h.saldoAkhir)}</td></tr>
@@ -1005,7 +1017,7 @@ function htmlLaporan(lengkap, ttd){
     }).join("");
     html += `<h3>${huruf}. Daftar Transaksi</h3>
       <table class="tabel-trx"><thead><tr><th class="no">No</th><th>Tanggal</th><th>Uraian</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Saldo</th></tr></thead><tbody>
-      ${bulan || h.saldoAwal ? `<tr class="redup-bg"><td></td><td></td><td><i>Saldo awal</i></td><td></td><td></td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
+      ${h.per.dari || h.saldoAwal ? `<tr class="redup-bg"><td></td><td></td><td><i>Saldo awal</i></td><td></td><td></td><td class="n">${rp(h.saldoAwal)}</td></tr>` : ""}
       ${baris || `<tr><td colspan="6" class="redup tengah">Tidak ada transaksi</td></tr>`}
       <tr class="tot"><td colspan="3">Jumlah</td><td class="n">${rp(h.masuk)}</td><td class="n">${rp(h.keluar)}</td><td class="n">${rp(h.saldoAkhir)}</td></tr>
       </tbody></table>`;
@@ -1078,15 +1090,50 @@ function bukaCetak(mode){
   $("cetak-hint").innerHTML = modeCetak === "wa"
     ? "Laporan dikirim sebagai <b>file PDF</b>. Setelah tekan Kirim PDF, pilih <b>WhatsApp</b> lalu pilih grup/kontaknya."
     : "Di HP: setelah tekan Cetak, pilih printer atau <b>Simpan sebagai PDF</b>.";
-  $("cetak-info").textContent = NAMA_DANA[dana] + " · " + hitung().judul;
+  $("cetak-info").textContent = NAMA_DANA[dana];
+  isiPilihanPeriode();
   $("btn-ke-setel").style.display = isTakmir() ? "" : "none";
   buka("modal-cetak");
 }
+function isiPilihanPeriode(){
+  const bln = new Set(transaksi.filter(r => (r.dana || "infaq") === dana).map(r => r.tanggal.slice(0, 7)));
+  if (dana === "jariyah") material.forEach(r => bln.add(r.tanggal.slice(0, 7)));
+  bln.add(bulanIni()); if (bulan) bln.add(bulan);
+  const daftarBln = [...bln].sort().reverse();
+  const tahun = [...new Set(daftarBln.map(m => m.slice(0, 4)))];
+  $("cetak-periode").innerHTML =
+    `<optgroup label="Per bulan">${daftarBln.map(m => `<option value="m:${m}">${namaBulan(m)}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Per tahun">${tahun.map(y => `<option value="y:${y}">Tahun ${y}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Lainnya"><option value="rentang">Pilih tanggal sendiri…</option><option value="semua">Semua waktu</option></optgroup>`;
+  $("cetak-periode").value = bulan ? "m:" + bulan : "semua";
+  $("cetak-dari").value = (bulan || bulanIni()) + "-01";
+  $("cetak-sampai").value = hariIni();
+  $("wrap-rentang").style.display = "none";
+  $("pesan-cetak").textContent = "";
+}
+$("cetak-periode").onchange = e => { $("wrap-rentang").style.display = e.target.value === "rentang" ? "" : "none"; $("pesan-cetak").textContent = ""; };
+function bacaPeriode(){
+  const v = $("cetak-periode").value;
+  if (v.startsWith("m:")) return periodeBulan(v.slice(2));
+  if (v.startsWith("y:")){ const y = v.slice(2); return { dari: y + "-01-01", sampai: y + "-12-31", judul: "Tahun " + y }; }
+  if (v === "semua") return periodeBulan("");
+  const dari = $("cetak-dari").value, sampai = $("cetak-sampai").value;
+  if (!dari || !sampai){ $("pesan-cetak").textContent = "Isi tanggal dari dan sampai."; return null; }
+  if (dari > sampai){ $("pesan-cetak").textContent = "Tanggal 'dari' harus sebelum tanggal 'sampai'."; return null; }
+  const a = keTgl(dari), b = keTgl(sampai);
+  let judul;
+  if (dari === sampai) judul = tglPanjang(dari);
+  else if (dari.slice(0, 7) === sampai.slice(0, 7)) judul = a.getDate() + " – " + tglPanjang(sampai);
+  else if (dari.slice(0, 4) === sampai.slice(0, 4)) judul = a.toLocaleDateString("id-ID", { day: "numeric", month: "long" }) + " – " + tglPanjang(sampai);
+  else judul = tglPanjang(dari) + " – " + tglPanjang(sampai);
+  return { dari, sampai, judul };
+}
 $("cetak-ok").onclick = () => {
   const lengkap = document.querySelector('input[name="jenis-cetak"]:checked').value === "lengkap";
-  if (modeCetak === "wa") return kirimLaporanPDF(lengkap, $("cetak-ttd").checked);
+  const per = bacaPeriode(); if (!per) return;
+  if (modeCetak === "wa") return kirimLaporanPDF(lengkap, $("cetak-ttd").checked, per);
   tutup("modal-cetak");
-  cetak(htmlLaporan(lengkap, $("cetak-ttd").checked), "size:A4;margin:14mm 14mm 16mm");
+  cetak(htmlLaporan(lengkap, $("cetak-ttd").checked, per), "size:A4;margin:14mm 14mm 16mm");
 };
 $("cetak-batal").onclick = () => tutup("modal-cetak");
 $("btn-cetak-atas").onclick = () => bukaCetak("cetak");
@@ -1165,12 +1212,12 @@ async function buatPDF(html){
     return pdf.output("blob");
   } finally { kertas.remove(); }
 }
-async function kirimLaporanPDF(lengkap, ttd){
+async function kirimLaporanPDF(lengkap, ttd, per){
   const btn = $("cetak-ok"); btn.disabled = true; btn.textContent = "Menyiapkan PDF…";
   try {
-    const h = hitung();
+    const h = hitung(per);
     const nama = `Laporan ${NAMA_DANA[dana]} ${NAMA_MASJID} - ${h.judul}.pdf`;
-    const blob = await buatPDF(htmlLaporan(lengkap, ttd));
+    const blob = await buatPDF(htmlLaporan(lengkap, ttd, per));
     const file = new File([blob], nama, { type: "application/pdf" });
     tutup("modal-cetak");
     if (navigator.canShare && navigator.canShare({ files: [file] })){
