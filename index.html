@@ -398,14 +398,14 @@
 <!-- ========== Modal: cetak ========== -->
 <div class="latar-modal" id="modal-cetak">
   <div class="modal">
-    <h2>Cetak Laporan</h2>
+    <h2 id="judul-cetak">Cetak Laporan</h2>
     <p class="sub-modal" id="cetak-info"></p>
     <label class="opsi"><input type="radio" name="jenis-cetak" value="ringkas" checked>
       <span><b>Laporan ringkas</b><small>Ringkasan saldo + rincian per kategori. Cocok untuk ditempel di papan pengumuman.</small></span></label>
     <label class="opsi"><input type="radio" name="jenis-cetak" value="lengkap">
       <span><b>Laporan lengkap</b><small>Ditambah daftar semua transaksi dengan saldo berjalan. Cocok untuk arsip & rapat takmir.</small></span></label>
     <label class="cek"><input type="checkbox" id="cetak-ttd" checked> Sertakan kolom tanda tangan</label>
-    <div class="catatan-kecil">Di HP: setelah tekan Cetak, pilih printer atau <b>Simpan sebagai PDF</b>.</div>
+    <div class="catatan-kecil" id="cetak-hint">Di HP: setelah tekan Cetak, pilih printer atau <b>Simpan sebagai PDF</b>.</div>
     <button class="btn-teks" id="btn-ke-setel" style="display:none">Atur alamat & nama penanda tangan →</button>
     <div class="aksi">
       <button class="btn btn-garis" id="cetak-batal">Batal</button>
@@ -825,7 +825,7 @@ function renderRekap(h){
     </div>
     <div class="aksi">
       <button class="btn btn-hijau" data-aksi="cetak">Cetak / PDF</button>
-      <button class="btn btn-garis" data-aksi="wa">Bagikan ke WA</button>
+      <button class="btn btn-garis" data-aksi="wa">Kirim PDF ke WA</button>
     </div>
     <div class="aksi">
       <button class="btn btn-garis" data-aksi="csv">Unduh Excel</button>
@@ -1070,39 +1070,123 @@ function cetak(html, halaman){
   setTimeout(() => window.print(), 80);
 }
 function cetakKuitansi(r, tipe){ if (r) cetak(htmlKuitansi(r, tipe), "size:A5 landscape;margin:8mm"); }
-function bukaCetak(){
+let modeCetak = "cetak";
+function bukaCetak(mode){
+  modeCetak = mode === "wa" ? "wa" : "cetak";
+  $("judul-cetak").textContent = modeCetak === "wa" ? "Kirim Laporan ke WA" : "Cetak Laporan";
+  $("cetak-ok").textContent = modeCetak === "wa" ? "Kirim PDF" : "Cetak";
+  $("cetak-hint").innerHTML = modeCetak === "wa"
+    ? "Laporan dikirim sebagai <b>file PDF</b>. Setelah tekan Kirim PDF, pilih <b>WhatsApp</b> lalu pilih grup/kontaknya."
+    : "Di HP: setelah tekan Cetak, pilih printer atau <b>Simpan sebagai PDF</b>.";
   $("cetak-info").textContent = NAMA_DANA[dana] + " · " + hitung().judul;
   $("btn-ke-setel").style.display = isTakmir() ? "" : "none";
   buka("modal-cetak");
 }
 $("cetak-ok").onclick = () => {
   const lengkap = document.querySelector('input[name="jenis-cetak"]:checked').value === "lengkap";
+  if (modeCetak === "wa") return kirimLaporanPDF(lengkap, $("cetak-ttd").checked);
   tutup("modal-cetak");
   cetak(htmlLaporan(lengkap, $("cetak-ttd").checked), "size:A4;margin:14mm 14mm 16mm");
 };
 $("cetak-batal").onclick = () => tutup("modal-cetak");
-$("btn-cetak-atas").onclick = bukaCetak;
+$("btn-cetak-atas").onclick = () => bukaCetak("cetak");
 $("btn-ke-setel").onclick = () => { tutup("modal-cetak"); bukaSetel(); };
 // kalau orang mencetak lewat menu browser, tetap keluar laporan
 window.addEventListener("beforeprint", () => {
   if (!$("area-cetak").innerHTML.trim()){ $("area-cetak").innerHTML = htmlLaporan(false, true); $("gaya-halaman").textContent = "@page{size:A4;margin:14mm}"; }
 });
 
-/* ---------- bagikan & unduh ---------- */
-function bagikanWA(){
-  const h = hitung();
-  const daftar = arr => arr.length ? arr.map(([k, v]) => `• ${k}: ${rp(v)}`).join("\n") : "• (tidak ada)";
-  let t = `*Laporan ${NAMA_DANA[dana]} ${NAMA_MASJID}*\nPeriode: ${h.judul}\n`;
-  if (bulan || h.saldoAwal) t += `\nSaldo awal: ${rp(h.saldoAwal)}\n`;
-  t += `\n*Pemasukan: ${rp(h.masuk)}*\n${daftar(h.perKat("masuk"))}\n`;
-  t += `\n*Pengeluaran: ${rp(h.keluar)}*\n${daftar(h.perKat("keluar"))}\n`;
-  t += `\n*Saldo akhir: ${rp(h.saldoAkhir)}*\n`;
-  if (dana === "jariyah" && h.matGrup.length)
-    t += `\n*Sumbangan material:*\n` + h.matGrup.map(g => `• ${g.barang}: ${fmtBanyak(g.banyak)} ${g.satuan}`).join("\n") + "\n";
-  if (location.protocol.startsWith("http")) t += `\nLaporan lengkap: ${location.href.split("#")[0]}\n`;
-  t += `\nJazakumullahu khairan. 🤲`;
-  window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
+/* ---------- kirim PDF ke WA ---------- */
+const LIB_PDF = [
+  ["html2canvas", "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"],
+  ["jspdf", "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"]
+];
+function muatSkrip(nama, url){
+  return new Promise((ok, gagal) => {
+    if (window[nama]) return ok();
+    const sc = document.createElement("script");
+    sc.src = url; sc.onload = () => ok(); sc.onerror = () => gagal(new Error("tidak bisa memuat pembuat PDF, periksa internet"));
+    document.head.appendChild(sc);
+  });
 }
+async function buatPDF(html){
+  for (const [n, u] of LIB_PDF) await muatSkrip(n, u);
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const LEBAR = 703;                          // px, = 186 mm (A4 210 mm - margin kiri/kanan 12 mm)
+  const PX_MM = LEBAR / 186;
+  const TINGGI_HAL = Math.floor(271 * PX_MM); // area tulis tiap halaman (297 - 12 - 14 mm)
+  const kertas = document.createElement("div");
+  kertas.style.cssText = `position:absolute;left:0;top:0;width:${LEBAR}px;background:#fff;z-index:-1;pointer-events:none`;
+  kertas.innerHTML = html;
+  document.body.appendChild(kertas);
+  try {
+    // logo SVG diubah jadi gambar supaya ikut tergambar
+    await Promise.all([...kertas.querySelectorAll("svg.logo")].map(svg => new Promise(ok => {
+      const sumber = new Image();
+      sumber.onload = () => {
+        const c = document.createElement("canvas"); c.width = c.height = 256;
+        c.getContext("2d").drawImage(sumber, 0, 0, 256, 256);
+        const img = new Image(); img.className = "logo";
+        img.onload = img.onerror = () => ok();
+        img.src = c.toDataURL("image/png");
+        svg.replaceWith(img);
+      };
+      sumber.onerror = () => ok();
+      const teks = svg.outerHTML.replace("<svg ", '<svg width="256" height="256" ');
+      sumber.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(teks);
+    })));
+    const atas = kertas.getBoundingClientRect().top;
+    // titik potong halaman yang aman: di antara baris tabel / judul / tanda tangan
+    const potong = [...kertas.querySelectorAll("tr, h3, .ttd, .kaki-dok, .catatan-dok, .judul-dok")]
+      .map(el => Math.round(el.getBoundingClientRect().top - atas)).filter(y => y > 0).sort((a, b) => a - b);
+    const tinggi = kertas.scrollHeight;
+    const SKALA = 2;
+    const kanvas = await html2canvas(kertas, {
+      scale: SKALA, backgroundColor: "#ffffff", width: LEBAR, height: tinggi,
+      windowWidth: LEBAR + 40, scrollX: 0, scrollY: -window.scrollY
+    });
+    const pdf = new jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    let y = 0, hal = 0;
+    while (y < tinggi - 2){
+      let akhir = y + TINGGI_HAL;
+      if (akhir < tinggi){
+        const aman = potong.filter(p => p > y + 40 && p <= akhir);
+        if (aman.length) akhir = aman[aman.length - 1];
+      } else akhir = tinggi;
+      const potongan = document.createElement("canvas");
+      potongan.width = kanvas.width; potongan.height = Math.round((akhir - y) * SKALA);
+      const ctx = potongan.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, potongan.width, potongan.height);
+      ctx.drawImage(kanvas, 0, Math.round(y * SKALA), kanvas.width, potongan.height, 0, 0, kanvas.width, potongan.height);
+      if (hal > 0) pdf.addPage();
+      pdf.addImage(potongan.toDataURL("image/jpeg", 0.95), "JPEG", 12, 12, 186, (akhir - y) / PX_MM);
+      y = akhir; hal++;
+    }
+    return pdf.output("blob");
+  } finally { kertas.remove(); }
+}
+async function kirimLaporanPDF(lengkap, ttd){
+  const btn = $("cetak-ok"); btn.disabled = true; btn.textContent = "Menyiapkan PDF…";
+  try {
+    const h = hitung();
+    const nama = `Laporan ${NAMA_DANA[dana]} ${NAMA_MASJID} - ${h.judul}.pdf`;
+    const blob = await buatPDF(htmlLaporan(lengkap, ttd));
+    const file = new File([blob], nama, { type: "application/pdf" });
+    tutup("modal-cetak");
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e){ if (e.name === "AbortError") return; }
+    }
+    // perangkat tidak bisa langsung berbagi file: unduh saja
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nama; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("PDF sudah terunduh. Buka WhatsApp, lalu lampirkan file itu.");
+  } catch (e){ toast("Gagal membuat PDF: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "Kirim PDF"; }
+}
+
+/* ---------- bagikan & unduh ---------- */
 function unduh(nama, baris){
   const blob = new Blob(["﻿" + baris.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
@@ -1130,7 +1214,7 @@ function unduhMaterialCSV(){
 }
 $("rekap").addEventListener("click", e => {
   const b = e.target.closest("[data-aksi]"); if (!b) return;
-  ({ cetak: bukaCetak, wa: bagikanWA, csv: unduhCSV, "csv-mat": unduhMaterialCSV })[b.dataset.aksi]();
+  ({ cetak: () => bukaCetak("cetak"), wa: () => bukaCetak("wa"), csv: unduhCSV, "csv-mat": unduhMaterialCSV })[b.dataset.aksi]();
 });
 
 /* ---------- pengaturan ---------- */
