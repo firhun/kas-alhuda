@@ -183,6 +183,47 @@
   .kotak-pin{background:var(--aksen-muda);border-radius:14px;padding:14px;margin-top:14px;text-align:center}
   .kotak-pin .pin-besar{font-size:30px;font-weight:800;letter-spacing:6px;color:var(--aksen-tua);margin:4px 0}
 
+  /* ---------- animasi maturnuwun ---------- */
+  .terima{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;
+    background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--aksen) 92%,#fff 8%) 0%,var(--aksen-tua) 70%);color:#fff;cursor:pointer;overflow:hidden}
+  .terima.tampil{display:flex;animation:t-masuk .45s ease-out both}
+  .terima.keluar{animation:t-keluar .45s ease-in both}
+  .terima::before{content:"";position:absolute;inset:-20%;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='6'/%3E%3C/g%3E%3C/svg%3E");animation:t-geser 8s linear both}
+  .t-lambang{position:relative;width:170px;height:170px;display:flex;align-items:center;justify-content:center;margin-bottom:22px}
+  .t-bintang{position:absolute;inset:0;animation:t-putar 14s linear infinite}
+  .t-bintang svg{width:100%;height:100%;opacity:0;animation:t-muncul .8s .15s ease-out forwards}
+  .t-cahaya{position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(236,211,160,.45) 0%,rgba(236,211,160,0) 70%);animation:t-denyut 2.4s .4s ease-in-out infinite;opacity:0}
+  .t-lingkar{position:relative;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px solid rgba(236,211,160,.7);display:flex;align-items:center;justify-content:center;
+    transform:scale(.4);opacity:0;animation:t-pop .7s .1s cubic-bezier(.2,1.4,.4,1) forwards;box-shadow:0 0 40px rgba(184,149,90,.35)}
+  .t-lingkar .logo{width:84px;height:84px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.3))}
+  .t-centang{position:absolute;right:-4px;bottom:-4px;width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,#ecd3a0,#b8955a);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);transform:scale(0);animation:t-pop .45s .75s cubic-bezier(.2,1.6,.4,1) forwards}
+  .t-centang path{stroke-dasharray:24;stroke-dashoffset:24;animation:t-gores .4s 1s ease-out forwards}
+  .t-judul{font-family:var(--serif);font-size:clamp(38px,11vw,54px);font-weight:700;letter-spacing:.5px;line-height:1.15;color:#e6c88f;text-shadow:0 2px 18px rgba(184,149,90,.25)}
+  .t-judul span{display:inline-block;opacity:0;transform:translateY(14px);animation:t-naik .5s ease-out forwards;
+    background:linear-gradient(180deg,#f8ead0 0%,#dfc085 55%,#b8955a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.08em}
+  .t-garis{width:0;height:1px;background:linear-gradient(90deg,transparent,#d9b97c,transparent);margin:12px auto 10px;animation:t-lebar .7s 1.15s ease-out forwards}
+  .t-doa{font-size:15px;font-style:italic;color:rgba(255,255,255,.85);opacity:0;animation:t-muncul .6s 1.3s ease-out forwards}
+  .t-detail{margin-top:18px;font-size:13.5px;font-weight:600;letter-spacing:.3px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(236,211,160,.35);color:#f6e6c4;opacity:0;animation:t-muncul .6s 1.5s ease-out forwards}
+  .t-tutup{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));font-size:12px;color:rgba(255,255,255,.5);opacity:0;animation:t-muncul .6s 2s forwards}
+  .t-percik{position:absolute;left:50%;top:42%;width:6px;height:6px;border-radius:50%;background:#ecd3a0;box-shadow:0 0 8px #ecd3a0;opacity:0;animation:t-percik 1.6s var(--tunda) ease-out forwards}
+  .t-percik.bintang{width:9px;height:9px;border-radius:0;background:none;box-shadow:none}
+  .t-percik.bintang::before{content:"✦";position:absolute;left:-2px;top:-6px;font-size:13px;color:#ecd3a0;text-shadow:0 0 8px #ecd3a0}
+  @keyframes t-masuk{from{opacity:0}to{opacity:1}}
+  @keyframes t-keluar{from{opacity:1}to{opacity:0;transform:scale(1.03)}}
+  @keyframes t-geser{from{transform:translateY(0)}to{transform:translateY(-56px)}}
+  @keyframes t-putar{to{transform:rotate(360deg)}}
+  @keyframes t-muncul{to{opacity:1}}
+  @keyframes t-pop{to{transform:scale(1);opacity:1}}
+  @keyframes t-denyut{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:.9;transform:scale(1.15)}}
+  @keyframes t-gores{to{stroke-dashoffset:0}}
+  @keyframes t-naik{to{opacity:1;transform:none}}
+  @keyframes t-lebar{to{width:160px}}
+  @keyframes t-percik{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1)}}
+  @media (prefers-reduced-motion: reduce){
+    .terima *, .terima *::before, .terima::before{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
+  }
+
   /* ---------- dokumen cetak ---------- */
   #area-cetak{display:none}
   #area-cetak{padding:0 1px}
@@ -504,6 +545,22 @@
       <button class="btn btn-hijau" id="t-simpan">Tambah</button>
     </div>
   </div>
+</div>
+
+<!-- ========== Animasi maturnuwun ========== -->
+<div class="terima" id="terima" role="status" aria-live="polite">
+  <div class="t-lambang">
+    <div class="t-cahaya"></div>
+    <div class="t-bintang"><svg viewBox="0 0 100 100" fill="none" stroke="#d9b97c" stroke-width=".6"><rect x="20" y="20" width="60" height="60"/><rect x="20" y="20" width="60" height="60" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="46" stroke-dasharray="1 3"/></svg></div>
+    <div class="t-lingkar" id="t-logo">
+      <div class="t-centang"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#063d2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    </div>
+  </div>
+  <div class="t-judul" id="t-judul">Maturnuwun</div>
+  <div class="t-garis"></div>
+  <div class="t-doa" id="t-doa">Jazakumullahu khairan katsiran</div>
+  <div class="t-detail" id="t-detail"></div>
+  <div class="t-tutup">Ketuk untuk menutup</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -857,6 +914,39 @@ async function muat(){
 async function cekUser(){ try { user = await akun.user(); } catch(e){ user = null; } render(); }
 async function muatSetel(){ try { setel = await setelApi.get(); } catch(e){ setel = {}; } }
 
+/* ---------- animasi maturnuwun ---------- */
+let waktuTerima = null;
+function rayakan(detail, doa){
+  const el = $("terima");
+  if (!$("t-logo").querySelector(".logo")){
+    $("t-logo").insertAdjacentHTML("afterbegin", LOGO.replace(/id="p-(emas|pintu)"/g, 'id="t-$1"').replace(/url\(#p-(emas|pintu)\)/g, "url(#t-$1)"));
+  }
+  $("t-judul").innerHTML = [..."Maturnuwun"].map((h, i) => `<span style="animation-delay:${0.45 + i * 0.06}s">${h}</span>`).join("");
+  $("t-doa").textContent = doa || "Jazakumullahu khairan katsiran";
+  $("t-detail").textContent = detail;
+  el.querySelectorAll(".t-percik").forEach(p => p.remove());
+  for (let i = 0; i < 18; i++){
+    const sudut = (i / 18) * Math.PI * 2 + Math.random() * 0.3, jarak = 110 + Math.random() * 90;
+    const p = document.createElement("i");
+    p.className = "t-percik" + (i % 3 === 0 ? " bintang" : "");
+    p.style.cssText = `--x:${Math.cos(sudut) * jarak}px;--y:${Math.sin(sudut) * jarak}px;--tunda:${0.35 + Math.random() * 0.35}s`;
+    el.appendChild(p);
+  }
+  el.classList.remove("tampil", "keluar"); void el.offsetWidth;
+  el.classList.add("tampil");
+  try { navigator.vibrate && navigator.vibrate([20, 60, 30]); } catch(e){}
+  clearTimeout(waktuTerima);
+  waktuTerima = setTimeout(tutupTerima, 3400);
+}
+function tutupTerima(){
+  const el = $("terima");
+  if (!el.classList.contains("tampil")) return;
+  clearTimeout(waktuTerima);
+  el.classList.add("keluar");
+  setTimeout(() => el.classList.remove("tampil", "keluar"), 430);
+}
+$("terima").addEventListener("click", tutupTerima);
+
 /* ---------- form uang ---------- */
 function setJenis(j){
   form.jenis = j;
@@ -901,7 +991,10 @@ $("btn-simpan").onclick = async () => {
   try {
     if (form.rec) await api.update(form.rec.id, row);
     else await api.add({ ...row, dana, dicatat_oleh: user ? user.nama : null });
-    tutup("modal-input"); toast(form.rec ? "Perubahan tersimpan" : "Tersimpan");
+    tutup("modal-input");
+    if (form.rec) toast("Perubahan tersimpan");
+    else rayakan(`${NAMA_DANA[dana]} · ${form.jenis === "masuk" ? "Pemasukan" : "Pengeluaran"} ${rp(jumlah)}`,
+      form.jenis === "masuk" ? (dana === "jariyah" ? "Semoga menjadi amal jariyah yang terus mengalir" : "Jazakumullahu khairan katsiran") : "Tercatat dengan amanah");
     bulan = row.tanggal.slice(0, 7); tab = "riwayat";
     await muat();
   } catch (e){ pesan.textContent = "Gagal menyimpan: " + e.message; }
@@ -953,7 +1046,9 @@ $("m-simpan").onclick = async () => {
   try {
     if (matRec) await matApi.update(matRec.id, row);
     else await matApi.add({ ...row, dicatat_oleh: user ? user.nama : null });
-    tutup("modal-material"); toast(matRec ? "Perubahan tersimpan" : "Tersimpan");
+    tutup("modal-material");
+    if (matRec) toast("Perubahan tersimpan");
+    else rayakan(`Kas Jariyah · ${fmtBanyak(row.banyak)} ${row.satuan} ${row.barang}`, "Semoga menjadi amal jariyah yang terus mengalir");
     bulan = row.tanggal.slice(0, 7); tab = "material";
     await muat();
   } catch (e){ pesan.textContent = "Gagal menyimpan: " + e.message; }
@@ -1422,7 +1517,7 @@ $("pilih-bulan").onchange = e => { bulan = e.target.value; render(); };
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
 $("fab").onclick = () => tab === "material" ? bukaMaterial(null) : bukaForm(null);
 document.querySelectorAll(".latar-modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("buka"); }));
-document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".latar-modal.buka").forEach(m => m.classList.remove("buka")); });
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ document.querySelectorAll(".latar-modal.buka").forEach(m => m.classList.remove("buka")); tutupTerima(); } });
 // data terbaru saat aplikasi dibuka lagi
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && sudahMuat) muat(); });
 // catatan: jangan panggil fungsi Supabase langsung di dalam onAuthStateChange (bisa macet)
